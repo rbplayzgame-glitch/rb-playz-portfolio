@@ -275,8 +275,8 @@ footer{margin-top:96px;border-top:1px solid var(--line-soft);background:#050506}
 #glow{position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:1;background:radial-gradient(circle,rgba(99,179,255,.085),transparent 62%);opacity:0;transition:opacity .5s;will-change:transform}
 .medallion .core{animation:coreFloat 6s ease-in-out infinite}
 @keyframes coreFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.hero.lit h1 .blue{animation:blueGlow 4.5s ease-in-out infinite}
-@keyframes blueGlow{0%,100%{text-shadow:0 0 22px rgba(99,179,255,.22)}50%{text-shadow:0 0 40px rgba(99,179,255,.5)}}
+.hero.lit h1 .blue{opacity:1;animation:blueGlow 4.5s ease-in-out infinite}
+@keyframes blueGlow{0%,100%{opacity:1;text-shadow:0 0 22px rgba(99,179,255,.22)}50%{opacity:1;text-shadow:0 0 40px rgba(99,179,255,.5)}}
 .marquee{overflow:hidden;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.015);padding:17px 0;margin-top:46px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 .mq-track{display:flex;width:max-content;animation:mqMove 24s linear infinite;will-change:transform}
 .marquee:hover .mq-track{animation-play-state:paused}
@@ -311,6 +311,7 @@ footer{margin-top:96px;border-top:1px solid var(--line-soft);background:#050506}
 /* responsive */
 @media(max-width:1080px){.dotnav{display:none}}
 @media(max-width:980px){
+  .hero.play .io{animation-duration:.55s;animation-delay:calc(var(--d,0s)*.3 + .02s)}
   .nav-links{display:none}
   #burger{display:grid}
   .nav .btn{display:none}
