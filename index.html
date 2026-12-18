@@ -491,6 +491,26 @@ footer{z-index:1}
 @media(prefers-reduced-motion:reduce){
   .svc{position:relative;top:auto}
 }
+/* arrow buttons: fully interactable (pointer, hover slide, press, focus ring) */
+.btn,a.soc,.cchip,.tab,.seg button,.spin-btn,#burger,#toTop{cursor:pointer;touch-action:manipulation}
+.btn:focus-visible,#toTop:focus-visible,.svc .inspect:focus-visible,.hire-mini:focus-visible{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 5px rgba(var(--glow),.28)}
+.btn:hover svg,.btn:focus-visible svg{transform:translateX(4px)}
+.btn:active{transform:translate(var(--mx,0px),calc(var(--my,0px) + 1px)) scale(.97);transition-duration:.12s}
+.btn:active svg{transform:translateX(6px)}
+#toTop:hover{transform:translateY(-2px)}
+#toTop:active{transform:scale(.94)}
+.svc-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:20px}
+.svc .inspect{margin-top:0;min-height:44px;padding:6px 4px;border-radius:999px;cursor:pointer;touch-action:manipulation}
+.svc .inspect:hover .arr,.svc .inspect:focus-visible .arr{background:var(--violet);border-color:var(--violet);transform:translateX(4px)}
+.svc .inspect:hover .arr svg,.svc .inspect:focus-visible .arr svg{stroke:#fff}
+.svc .inspect:active .arr{transform:translateX(6px) scale(.92)}
+.hire-mini{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--line2);background:linear-gradient(135deg,var(--violet),#5b14d6);color:#fff;font-weight:800;font-size:13px;letter-spacing:.04em;cursor:pointer;touch-action:manipulation;transition:transform .45s var(--ease),border-color .3s,box-shadow .45s var(--ease),background .3s}
+.hire-mini svg{transition:transform .45s var(--ease)}
+.hire-mini:hover,.hire-mini:focus-visible{transform:translateY(-2px);border-color:var(--accent);background:linear-gradient(135deg,var(--violet2),var(--violet));box-shadow:0 14px 32px -12px rgba(var(--glow),.85)}
+.hire-mini:hover svg,.hire-mini:focus-visible svg{transform:translateX(4px)}
+.hire-mini:active{transform:translateY(1px) scale(.96);transition-duration:.12s}
+.hire-mini:active svg{transform:translateX(6px)}
+.f-group input.prefilled,.f-group textarea.prefilled{border-color:var(--accent);box-shadow:0 0 0 3px rgba(var(--glow),.3)}
 /* responsive */
 @media(max-width:1020px){
   .hero-stage{grid-template-columns:1fr;gap:44px;text-align:center}
@@ -901,7 +921,7 @@ footer{z-index:1}
 </footer>
 
 <button id="toTop" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-<div id="toast" role="status" aria-live="polite"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Email copied — rbplayzgame@gmail.com</div>
+<div id="toast" role="status" aria-live="polite"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span id="toastText">Email copied — rbplayzgame@gmail.com</span></div>
 
 <script>
 (function(){
@@ -939,8 +959,50 @@ var skills=[
  {name:"Responsibility & Ownership",level:100}
 ];
 function pad(n){return (n<10?'0':'')+n}
-function hireHref(r){
-  return 'mailto:'+EMAIL+'?subject='+encodeURIComponent('Hiring: '+r.title)+'&body='+encodeURIComponent('Hi RB,\n\nI want to hire you for: '+r.title+'\n\nProject details: \nDeadline: ');
+/* ---------- hire buttons: scroll to contact + prefill the service ---------- */
+var cfName=document.getElementById('cf-name'),
+    cfSubject=document.getElementById('cf-subject'),
+    cfMsg=document.getElementById('cf-msg');
+var lastPrefill={title:'',subject:'',message:''};
+[cfSubject,cfMsg].forEach(function(el){
+  el.addEventListener('input',function(){ el.classList.remove('prefilled'); });
+});
+function prefillService(title){
+  var subj='Hiring: '+title;
+  var msg='Hi RB,\n\nI want to hire you for: '+title+'\n\nProject details: \nDeadline: ';
+  if(!cfSubject.value.trim()||cfSubject.value===lastPrefill.subject||cfSubject.value.indexOf('Hiring:')===0){
+    cfSubject.value=subj;
+  }
+  if(!cfMsg.value.trim()||cfMsg.value===lastPrefill.message){
+    cfMsg.value=msg;
+  }else if(lastPrefill.title&&cfMsg.value.indexOf(lastPrefill.title)>-1){
+    cfMsg.value=cfMsg.value.split(lastPrefill.title).join(title);
+  }else if(cfMsg.value.indexOf(title)===-1){
+    cfMsg.value='I want to hire you for: '+title+'\n\n'+cfMsg.value;
+  }
+  lastPrefill={title:title,subject:subj,message:msg};
+  cfSubject.classList.add('prefilled');
+  cfMsg.classList.add('prefilled');
+}
+function goContact(){
+  var contact=document.getElementById('contact');
+  contact.scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});
+  try{ history.pushState(null,'','#contact'); }catch(e){}
+  setTimeout(function(){
+    var target=cfName.value.trim()?cfMsg:cfName;
+    target.focus({preventScroll:true});
+    if(target===cfMsg){
+      var pos=cfMsg.value.indexOf('Project details: ');
+      if(pos>-1){ pos+='Project details: '.length; try{ cfMsg.setSelectionRange(pos,pos); }catch(e){} }
+    }
+  },reduced?60:720);
+}
+function hireFor(idx){
+  selected=idx;
+  renderInspector();
+  prefillService(roles[idx].title);
+  showToast('Selected: '+roles[idx].title);
+  goContact();
 }
 
 /* ---------- services: specimen cards + inspector ---------- */
@@ -955,13 +1017,17 @@ function renderInspector(){
     '<div class="in-body"><p class="in-spec">Now Inspecting — Specimen '+pad(selected+1)+' / '+pad(roles.length)+'</p>'+
     '<h3>'+r.title+'</h3><p>'+r.desc+'</p>'+
     '<div class="tags">'+r.tags.map(function(t){return '<span>'+t+'</span>'}).join('')+'</div></div>'+
-    '<a class="btn btn-solid" href="'+hireHref(r)+'">Hire for this'+
+    '<a class="btn btn-solid hire-btn" href="#contact" data-hire="'+selected+'" aria-label="Hire RB Playz for '+r.title+'">Hire for this'+
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>';
+  inspector.querySelector('[data-hire]').addEventListener('click',function(e){
+    e.preventDefault(); hireFor(selected);
+  });
   inspector.classList.remove('swap'); void inspector.offsetWidth; inspector.classList.add('swap');
   svcGrid.querySelectorAll('.svc').forEach(function(c){
     var on=+c.dataset.idx===selected;
     c.classList.toggle('selected',on);
-    c.setAttribute('aria-pressed',on?'true':'false');
+    var ib=c.querySelector('[data-inspect]');
+    if(ib) ib.setAttribute('aria-pressed',on?'true':'false');
   });
 }
 function renderRoles(f){
@@ -969,17 +1035,26 @@ function renderRoles(f){
   if(!list.some(function(x){return x.i===selected})&&list.length) selected=list[0].i;
   svcGrid.innerHTML=list.map(function(x,i){
     var r=x.r;
-    return '<article class="svc" data-idx="'+x.i+'" tabindex="0" role="button" aria-pressed="false" aria-label="Inspect '+r.title+'" style="animation-delay:'+(i*80)+'ms;--si:'+i+'">'+
+    return '<article class="svc" data-idx="'+x.i+'" style="animation-delay:'+(i*80)+'ms;--si:'+i+'">'+
       '<span class="num">'+pad(x.i+1)+'</span><span class="spec">Specimen '+pad(x.i+1)+'</span>'+
       '<div class="ic">'+ICONS[r.icon]+'</div><h3>'+r.title+'</h3><p>'+r.desc+'</p>'+
       '<div class="tags">'+r.tags.map(function(t){return '<span>'+t+'</span>'}).join('')+'</div>'+
-      '<span class="inspect"><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>Inspect specimen</span></article>';
+      '<div class="svc-actions">'+
+      '<button type="button" class="inspect" data-inspect aria-pressed="false" aria-label="Inspect '+r.title+'"><span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>Inspect specimen</button>'+
+      '<button type="button" class="hire-mini" data-hire="'+x.i+'" aria-label="Hire RB Playz for '+r.title+'">Hire for this'+
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>'+
+      '</div></article>';
   }).join('')||'<p style="color:var(--muted)">No services in this category.</p>';
   svcCards=[].slice.call(svcGrid.querySelectorAll('.svc'));
   svcCards.forEach(function(c){
     function pick(){ selected=+c.dataset.idx; renderInspector(); }
     c.addEventListener('click',pick);
-    c.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } });
+    c.querySelector('[data-inspect]').addEventListener('click',function(e){
+      e.stopPropagation(); pick();
+    });
+    c.querySelector('[data-hire]').addEventListener('click',function(e){
+      e.stopPropagation(); hireFor(+c.dataset.idx);
+    });
   });
   renderInspector();
 }
@@ -989,6 +1064,12 @@ document.querySelectorAll('.tab').forEach(function(b){
     document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
     b.classList.add('active'); renderRoles(b.dataset.filter);
   });
+});
+
+/* every other arrow button that leads to contact (nav / hero Hire Me, Start a
+   project) smooth-scrolls there the same way and lands focus in the form */
+document.querySelectorAll('a.btn[href="#contact"]:not([data-hire])').forEach(function(a){
+  a.addEventListener('click',function(e){ e.preventDefault(); goContact(); });
 });
 
 /* ---------- skills bars ---------- */
@@ -1012,7 +1093,11 @@ document.getElementById('skillBars').innerHTML=skills.map(function(s){
 
 /* ---------- copy email + toast ---------- */
 var toast=document.getElementById('toast'),toastTimer;
-function showToast(){ toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){toast.classList.remove('show')},2600); }
+function showToast(msg){
+  document.getElementById('toastText').textContent=msg||('Email copied — '+EMAIL);
+  toast.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toast.classList.remove('show')},2600);
+}
 function copyEmail(){
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(EMAIL).then(showToast).catch(showToast); }
   else{
