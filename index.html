@@ -242,7 +242,12 @@ form{margin-top:30px;background:var(--surface);border:1.5px solid var(--line);bo
 .f-group input:focus,.f-group textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 4px rgba(124,43,255,.16);transform:translateY(-2px)}
 .f-group input.prefilled,.f-group textarea.prefilled{border-color:var(--lilac);background:var(--violet-soft)}
 form .btn{width:100%;margin-top:4px}
+form .btn:disabled{opacity:.65;cursor:wait;transform:none}
 .form-note{font-size:13px;color:var(--muted);margin:13px 0 0;text-align:center}
+.form-status{display:none;margin:16px 0 0;padding:14px 18px;border-radius:16px;font-size:14.5px;font-weight:700;text-align:center;line-height:1.5}
+.form-status.show{display:block;animation:chipPop .6s var(--spring)}
+.form-status.ok{background:#e7f8ef;border:1.5px solid #b7e9cd;color:#0d7a45}
+.form-status.err{background:#fff0f4;border:1.5px solid #ffc7d8;color:#b4234d}
 .contact-photo{position:relative;border-radius:32px;overflow:hidden;box-shadow:var(--shadow);margin:0}
 .contact-photo img{display:block;width:100%;aspect-ratio:4/3.1;object-fit:cover;transform:scale(1.18);will-change:transform}
 .contact-photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:46px 24px 19px;background:linear-gradient(180deg,transparent,rgba(24,8,54,.88));display:flex;justify-content:space-between;align-items:flex-end;color:#fff;font-weight:700;font-size:15px}
@@ -551,10 +556,12 @@ footer::before{content:"";position:absolute;inset:0;background-image:radial-grad
             </div>
             <div class="f-group"><label for="cf-subject">Subject</label><input id="cf-subject" name="subject" type="text" placeholder="Subject — e.g. Discord bot for my server" required></div>
             <div class="f-group"><label for="cf-msg">Your Message</label><textarea id="cf-msg" name="message" placeholder="Your Message — project details, deadline, goals…" required></textarea></div>
-            <button class="btn btn-solid" type="submit">Send via Email
+            <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button class="btn btn-solid" type="submit" id="cf-submit"><span id="cf-submit-label">Send Message</span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
             </button>
-            <p class="form-note">Opens your email app with everything pre-filled — nothing is sent until you press send there.</p>
+            <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+            <p class="form-note">Your message goes straight to RB's inbox — no email app needed.</p>
           </form>
         </div>
         <div class="reveal reveal-r">
@@ -595,7 +602,7 @@ footer::before{content:"";position:absolute;inset:0;background-image:radial-grad
           <a href="#process">Process</a>
           <a href="#contact">Contact</a>
           <button class="flink" data-copy type="button" title="Copy email">rbplayzgame@gmail.com</button>
-          <a href="mailto:rbplayzgame@gmail.com?subject=Project%20Enquiry%20for%20RB%20Playz">Send an email ↗</a>
+          <a href="#contact">Send a message ↗</a>
         </div>
       </div>
     </div>
@@ -707,15 +714,59 @@ document.querySelectorAll('[data-hire]').forEach(function(btn){
   });
 });
 
-/* ---------- contact form -> mailto ---------- */
-document.getElementById('contactForm').addEventListener('submit',function(e){
+/* ---------- contact form -> direct send to RB's inbox (FormSubmit AJAX) ---------- */
+var contactForm=document.getElementById('contactForm'),
+    submitBtn=document.getElementById('cf-submit'),
+    submitLabel=document.getElementById('cf-submit-label'),
+    formStatus=document.getElementById('formStatus'),
+    sending=false;
+function setFormStatus(kind,msg){
+  formStatus.className='form-status show '+kind;
+  formStatus.textContent=msg;
+}
+contactForm.addEventListener('submit',function(e){
   e.preventDefault();
-  var subj=cfSubject.value.trim()||'Project Enquiry for RB Playz';
-  var body='Name: '+cfName.value.trim()+'\nEmail: '+cfEmail.value.trim()+'\n\n'+cfMsg.value.trim();
-  var a=document.createElement('a');
-  a.href='mailto:'+EMAIL+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  showToast('Opening your email app…');
+  if(sending) return;
+  var name=cfName.value.trim(),
+      email=cfEmail.value.trim(),
+      subj=cfSubject.value.trim()||'Project Enquiry for RB Playz',
+      msg=cfMsg.value.trim();
+  if(!name){ setFormStatus('err','Please add your name.'); cfName.focus(); return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ setFormStatus('err','Please add a valid email so RB can reply.'); cfEmail.focus(); return; }
+  if(!msg){ setFormStatus('err','Please write a short message.'); cfMsg.focus(); return; }
+  sending=true;
+  submitBtn.disabled=true;
+  submitLabel.textContent='Sending…';
+  formStatus.className='form-status';
+  formStatus.textContent='';
+  fetch('https://formsubmit.co/ajax/rbplayzgame@gmail.com',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({
+      name:name,
+      email:email,
+      _subject:subj,
+      message:msg,
+      _template:'table',
+      _captcha:'false'
+    })
+  }).then(function(res){
+    if(!res.ok) throw new Error('send failed');
+    return res.json().catch(function(){ return {}; });
+  }).then(function(){
+    setFormStatus('ok','Message sent! RB will reply soon.');
+    showToast('Message sent! RB will reply soon.');
+    contactForm.reset();
+    lastPrefill={title:'',subject:'',message:''};
+    cfSubject.classList.remove('prefilled'); cfMsg.classList.remove('prefilled');
+  }).catch(function(){
+    setFormStatus('err','Could not send right now — please email '+EMAIL+' directly (tap the email address to copy it).');
+    showToast('Send failed — please email '+EMAIL);
+  }).then(function(){
+    sending=false;
+    submitBtn.disabled=false;
+    submitLabel.textContent='Send Message';
+  });
 });
 
 /* ---------- nav: burger + scroll spy ---------- */
